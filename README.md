@@ -1,74 +1,148 @@
-# Sổ tay Đảng viên điện tử — phase 2 (the normal app, no assistant yet)
+# Sổ tay Đảng viên điện tử — ứng dụng mẫu (chưa có trợ lý GovBot)
 
-A mobile-style web app (FastAPI + SQLite + vanilla JS) for updating a party member's profile:
-login → home → update list → 10-step form → submit → status. UI follows the mock / video.
+Ứng dụng web giao diện di động (FastAPI + SQLite + JavaScript thuần, không cần build) mô phỏng "Sổ tay Đảng viên điện tử":
+cập nhật hồ sơ đảng viên, sinh hoạt chi bộ, học tập nghị quyết, danh sách đảng viên, lịch công tác và nộp đảng phí.
+Ứng dụng này là "ứng dụng chủ" (host app) để sau này gắn trợ lý GovBot vào.
 
-## Run
-```
-run.bat                      # or: .venv\Scripts\python -m uvicorn backend.main:app --reload --port 8000
-```
-Open http://localhost:8000 (on a phone: use the PC's LAN IP, or a tunnel).
-Demo logins (password `123456`): **dangvien** (full profile) · **moi** (sparse profile — submit shows validation errors) · **bithu** (branch secretary) · dv03–dv05 (extra members).
+## Yêu cầu
 
-## Test
+- **Python 3.12 trở lên** (đã chạy thử với 3.14)
+- Windows, macOS hoặc Linux. Các lệnh bên dưới viết cho Windows (PowerShell/CMD); trên macOS/Linux thay `.venv\Scripts\python` bằng `.venv/bin/python`.
+- Trình duyệt hiện đại (Chrome/Edge/Firefox). Chỉ cần Edge đã cài sẵn nếu muốn chạy kiểm thử trình duyệt.
+
+## Cài đặt
+
 ```
-.venv\Scripts\python -m pytest                       # API tests (profile + meetings)
-# browser smoke test (Playwright + installed Edge): start a scratch server, then run the script
+git clone https://github.com/luongngochuy1903/MockAppForGovBot_Service.git
+cd MockAppForGovBot_Service
+
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+(Hoặc dùng `pip install -e .[dev]` theo `pyproject.toml`.)
+
+## Chạy ứng dụng
+
+```
+run.bat
+```
+
+hoặc chạy trực tiếp:
+
+```
+.venv\Scripts\python -m uvicorn backend.main:app --reload --port 8000
+```
+
+Mở http://localhost:8000. Lần chạy đầu tiên ứng dụng tự tạo cơ sở dữ liệu `data/app.db` và nạp dữ liệu mẫu (không cần cấu hình thêm).
+
+> Lưu ý: phải dùng Python trong `.venv` (như lệnh trên). Nếu chạy `python -m uvicorn ...` bằng Python hệ thống sẽ báo thiếu `fastapi`.
+> Nếu trình duyệt vẫn hiện giao diện cũ sau khi cập nhật mã nguồn, nhấn **Ctrl+F5**.
+
+**Mở trên điện thoại:** cho điện thoại và máy tính cùng mạng Wi-Fi, chạy thêm `--host 0.0.0.0` rồi mở `http://<IP-máy-tính>:8000`
+(hoặc dùng một dịch vụ tunnel). Giao diện được thu vào khung điện thoại và tự co giãn theo màn hình.
+
+### Tài khoản demo (mật khẩu đều là `123456`)
+
+| Tài khoản | Vai trò |
+|---|---|
+| `dangvien` | Đảng viên, hồ sơ đầy đủ (còn nợ 3 tháng đảng phí) |
+| `moi` | Đảng viên, hồ sơ thưa — nộp hồ sơ sẽ hiện lỗi kiểm tra dữ liệu |
+| `bithu` | **Bí thư chi bộ** — được tạo/bắt đầu/kết thúc cuộc sinh hoạt, gửi báo cáo |
+| `dv03`, `dv04`, `dv05` | Đảng viên khác (dùng cho danh sách chi bộ, nộp hộ đảng phí) |
+
+### Cấu hình (biến môi trường, không bắt buộc)
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `APP_DB_URL` | `sqlite:///data/app.db` | Chuỗi kết nối cơ sở dữ liệu |
+| `APP_SECRET_KEY` | `dev-only-change-me` | Khóa ký cookie phiên — **phải đổi khi triển khai thật** |
+
+Ứng dụng đọc trực tiếp biến môi trường (không tự đọc file `.env`). Ví dụ: `set APP_SECRET_KEY=chuoi-bi-mat-cua-ban` rồi chạy như trên.
+Muốn xóa sạch dữ liệu về ban đầu: tắt ứng dụng và xóa `data/app.db`.
+
+## Kiểm thử
+
+```
+.venv\Scripts\python -m pytest
+```
+
+Chạy 34 kiểm thử API (hồ sơ, sinh hoạt, nghị quyết, thành viên/lịch, đảng phí) trên cơ sở dữ liệu tạm, không ảnh hưởng `data/app.db`.
+
+Kiểm thử trình duyệt (Playwright dùng Microsoft Edge đã cài trên máy). Cài Playwright một lần: `.venv\Scripts\python -m pip install playwright`. Sau đó:
+
+```
 set APP_DB_URL=sqlite:///data/e2e.db
 .venv\Scripts\python -m uvicorn backend.main:app --port 8001
+```
+
+và ở cửa sổ khác:
+
+```
 .venv\Scripts\python tests\e2e_smoke.py shots
 ```
 
-## Layout
+Các kịch bản khác: `e2e_meetings.py`, `e2e_resolutions.py`, `e2e_extras.py`, `e2e_dues.py` (đều chạy với máy chủ ở cổng 8001, ảnh chụp lưu vào thư mục truyền vào).
+
+## Cấu trúc thư mục
+
 ```
 backend/  main.py routes.py meetings.py resolutions.py extras.py dues.py models.py validation.py security.py seed.py
-          form_schema.py  <- ONE definition of the 10 steps/fields (UI renders it, server validates it)
-          options.py      <- generated dropdown lists (countries, 34 provinces, wards, 54 ethnic groups, ...)
+          form_schema.py  <- MỘT định nghĩa duy nhất cho 10 bước/các trường (giao diện hiển thị, máy chủ kiểm tra)
+          options.py      <- danh sách thả xuống được sinh sẵn (quốc gia, 34 tỉnh/thành, phường/xã, 54 dân tộc, ...)
 web/      index.html css/app.css js/{main,views,meetings,resolutions,extras,dues,shared,ui,api,state}.js
-tests/    test_api.py test_meetings.py  e2e_smoke.py e2e_meetings.py
-data/     app.db (created on first run)
+tests/    test_*.py (pytest)  e2e_*.py (Playwright)
+data/     app.db (tự tạo khi chạy lần đầu, không đưa lên git)
 ```
 
-## How it works
-- Draft saves are permissive: values are stored and format errors are shown inline; **submit is strict**
-  (required fields, formats, cross-field rules such as join date ≥ 18 years old, official ≥ 12 months after joining).
-- Dependent dropdowns: province → ward, award kind → award form. `requiredIf`: official date only for "chính thức".
-- Statuses: Lưu nháp → Chờ phê duyệt → Đã phê duyệt / Bị từ chối. "Thu hồi" returns a pending form to draft.
-  The process tab has a **demo** box to approve/reject as the branch secretary; approving updates the official profile.
-- `window.formBridge` (getValues / setValues / goto) is the hook the assistant will use in phase 3+.
+## Cách hoạt động
 
-## Sinh hoạt chi bộ (branch meetings) — simplified
-Home tile "Sinh hoạt chi bộ" (and a next-meeting card on Home). Tabs Cấp ủy / Thường kỳ / Chuyên đề, title search.
-- **Everyone:** see details and documents, **Báo vắng** (reason required, can be cancelled), **Điểm danh** while the meeting is ongoing.
-- **Secretary (`bithu`):** "+" registers a meeting (rejects an overlapping slot: "Khung giờ bị quá tải"), then
-  Bắt đầu → Kết thúc (conclusion) → Gửi báo cáo (3 star ratings; attendance counted automatically); can delete planned meetings and sees the attendance roster.
-- Status flow: Chưa diễn ra → Đang diễn ra → Đã kết thúc. Documents are picked from a fixed catalogue (no file upload yet).
-- Not built (from the video): the web portal, calendar view, file uploads, notifications.
+- **Biểu mẫu hồ sơ 10 bước** sinh từ `backend/form_schema.py` (`/api/form-schema`). Lưu nháp thì "dễ tính" (lưu giá trị, báo lỗi định dạng tại chỗ);
+  **nộp hồ sơ thì nghiêm ngặt** (trường bắt buộc, định dạng, quy tắc chéo như ngày vào Đảng ≥ 18 tuổi, chính thức sau dự bị ≥ 12 tháng).
+- Danh sách phụ thuộc: tỉnh → phường/xã, hình thức khen thưởng theo loại. `requiredIf`: ngày chính thức chỉ bắt buộc với "chính thức".
+- Trạng thái hồ sơ: Lưu nháp → Chờ phê duyệt → Đã phê duyệt / Bị từ chối. "Thu hồi" đưa hồ sơ chờ duyệt về nháp.
+  Tab quy trình có hộp **demo** để phê duyệt/từ chối với tư cách bí thư; phê duyệt sẽ cập nhật hồ sơ chính thức.
+- `window.formBridge` (`getValues` / `setValues` / `goto`) là điểm nối để trợ lý GovBot điền biểu mẫu ở giai đoạn sau.
 
-## Học tập nghị quyết (resolution study) — simplified, member side only
-Home tile "Học tập nghị quyết". Follows the instruction video: **list** (title search that ignores case and accents,
-filter sheet: Trạng thái / Trạng thái hoàn thành / Thời gian + Đặt lại / Áp dụng, "Xem tài liệu" dialog),
-**detail** (read-aloud player with 3 voice labels via the browser's speech synthesis, location / type / time, content,
-attached files, video link) and **Hoàn thành** (only while the study is "Đang diễn ra"; completion is per user).
-Status (Chưa diễn ra / Đang diễn ra / Đã kết thúc) is derived from the start/end time. Studies are seeded; there is no admin screen for creating them yet.
-Tests: `tests/test_resolutions.py`, browser flow `tests/e2e_resolutions.py`.
+## Sinh hoạt chi bộ (rút gọn)
 
-## Đảng viên chi bộ and Lịch công tác (read-only)
-Home grid: Thông tin đảng viên · Sinh hoạt chi bộ · Học tập nghị quyết · Đảng phí (placeholder) · **Đảng viên chi bộ** · **Lịch công tác**
-(the "Tài liệu" and "Tiện ích khác" tiles were removed).
-- **Đảng viên chi bộ** (`/api/members`): member directory (secretary first), accent-insensitive name search, profile view.
-  The CCCD and address are never exposed to colleagues.
-- **Lịch công tác** (`/api/agenda`): meetings and resolution studies in one agenda, grouped Đang diễn ra / Sắp tới / Đã kết thúc (last 14 days); tapping an item opens its normal detail screen.
-- Tests: `tests/test_extras.py`, `tests/e2e_extras.py`. Backend: `backend/extras.py`, front-end: `web/js/extras.js`.
+Ô "Sinh hoạt chi bộ" trên Trang chủ (kèm thẻ cuộc sinh hoạt sắp tới). Các tab Cấp ủy / Thường kỳ / Chuyên đề, tìm theo tiêu đề.
 
-## Đảng phí (Party dues) — follows the "Dang phi" video
-Home tile **Đảng phí** → service page "Thu, nộp Đảng phí" with a "still owed" summary and two services (the video's "Kê khai" services are intentionally not included):
-- **Nộp Đảng phí** — member details (name, Party card no., branch), a checklist of monthly dues (unpaid months pre-ticked, paid months greyed "Đã nộp"),
-  live total; "Đảng viên không có khoản nộp nào" when nothing is owed. **Thanh toán** creates an invoice.
-- **Nộp hộ Đảng phí** — pick a colleague, then the same flow for their dues (the invoice shows "Nộp hộ cho: …").
-- **Thanh toán screen** — invoice code `#DPyymmdd…`, amount, 15-minute countdown, a real scannable QR (server-generated SVG via `segno`),
-  "Tải xuống mã QR". A new QR for the same months cancels the older one; an expired/cancelled invoice cannot be paid ("Tạo lại mã QR").
-- **Bank is simulated:** the demo box's "Chuyển khoản thành công" plays the bank callback (`POST /api/dues/invoices/{id}/confirm`).
-  The QR screen polls every 3 s, so a confirmation arriving from elsewhere also moves it to the success screen.
-- Dues are seeded for the last 6 months per member (e.g. `dangvien` owes 3 months of 45.000VNĐ, `dv03` owes nothing).
-- Backend `backend/dues.py`, front-end `web/js/dues.js`; tests `tests/test_dues.py`, `tests/e2e_dues.py`.
+- **Mọi đảng viên:** xem chi tiết và tài liệu, **Báo vắng** (bắt buộc nêu lý do, có thể hủy), **Điểm danh** khi cuộc họp đang diễn ra.
+- **Bí thư (`bithu`):** nút "+" đăng ký cuộc sinh hoạt (từ chối khung giờ trùng: "Khung giờ bị quá tải"), sau đó
+  Bắt đầu → Kết thúc (nhập kết luận) → Gửi báo cáo (3 mục chấm sao, tự thống kê điểm danh); được xóa cuộc họp chưa diễn ra và xem danh sách điểm danh.
+- Luồng trạng thái: Chưa diễn ra → Đang diễn ra → Đã kết thúc. Tài liệu chọn từ danh mục cố định (chưa tải tệp lên).
+- Chưa làm (theo video): cổng web, xem dạng lịch, tải tệp lên, thông báo.
+
+## Học tập nghị quyết (rút gọn, chỉ phía đảng viên)
+
+Ô "Học tập nghị quyết" trên Trang chủ, theo video hướng dẫn: **danh sách** (tìm theo tiêu đề không phân biệt hoa/thường và dấu,
+bộ lọc Trạng thái / Trạng thái hoàn thành / Thời gian với Đặt lại / Áp dụng, hộp thoại "Xem tài liệu"),
+**chi tiết** (trình đọc to với 3 nhãn giọng qua tổng hợp giọng nói của trình duyệt, địa điểm / loại hình / thời gian, nội dung, tài liệu đính kèm, liên kết video)
+và nút **Hoàn thành** (chỉ khi đang "Đang diễn ra"; hoàn thành tính theo từng người dùng).
+Trạng thái suy ra từ thời gian bắt đầu/kết thúc. Dữ liệu nghị quyết được nạp sẵn; chưa có màn hình quản trị để tạo mới.
+Kiểm thử: `tests/test_resolutions.py`, `tests/e2e_resolutions.py`.
+
+## Đảng viên chi bộ và Lịch công tác (chỉ xem)
+
+Lưới Trang chủ: Thông tin đảng viên · Sinh hoạt chi bộ · Học tập nghị quyết · Đảng phí · **Đảng viên chi bộ** · **Lịch công tác**.
+
+- **Đảng viên chi bộ** (`/api/members`): danh bạ chi bộ (bí thư đứng đầu), tìm tên không phân biệt dấu, xem hồ sơ rút gọn.
+  Số CCCD và địa chỉ **không bao giờ** được trả về cho đồng chí khác.
+- **Lịch công tác** (`/api/agenda`): gộp sinh hoạt chi bộ và học tập nghị quyết, nhóm Đang diễn ra / Sắp tới / Đã kết thúc (14 ngày gần nhất); bấm vào mục để mở màn hình chi tiết tương ứng.
+- Kiểm thử: `tests/test_extras.py`, `tests/e2e_extras.py`. Mã nguồn: `backend/extras.py`, `web/js/extras.js`.
+
+## Đảng phí — theo video "Dang phi"
+
+Ô **Đảng phí** → trang dịch vụ "Thu, nộp Đảng phí" với số còn phải nộp và hai dịch vụ
+(hai dịch vụ "Kê khai" trong video cố ý không đưa vào):
+
+- **Nộp Đảng phí** — thông tin đảng viên (họ tên, số thẻ Đảng, chi bộ), danh sách các tháng (tháng chưa nộp được tick sẵn, tháng đã nộp mờ đi với nhãn "Đã nộp"),
+  tổng tiền cập nhật tức thì; nếu không nợ sẽ hiện "Đảng viên không có khoản nộp nào". **Thanh toán** tạo hóa đơn.
+- **Nộp hộ Đảng phí** — chọn đồng chí cần nộp hộ rồi làm tương tự (hóa đơn ghi "Nộp hộ cho: …").
+- **Màn hình thanh toán** — mã hóa đơn `#DPyymmdd…`, số tiền, đếm ngược 15 phút, mã QR thật quét được (máy chủ sinh SVG bằng `segno`), nút "Tải xuống mã QR".
+  Tạo QR mới cho cùng các tháng sẽ hủy QR cũ; hóa đơn hết hạn/đã hủy không thanh toán được ("Tạo lại mã QR").
+- **Ngân hàng được mô phỏng:** nút "Chuyển khoản thành công" trong hộp demo giả lập ngân hàng gọi lại (`POST /api/dues/invoices/{id}/confirm`).
+  Màn hình QR hỏi máy chủ mỗi 3 giây, nên xác nhận đến từ nơi khác cũng tự chuyển sang màn hình thành công.
+- Đảng phí được nạp sẵn cho 6 tháng gần nhất của mỗi đảng viên (ví dụ `dangvien` nợ 3 tháng × 45.000VNĐ, `dv03` không nợ).
+- Mã nguồn: `backend/dues.py`, `web/js/dues.js`; kiểm thử: `tests/test_dues.py`, `tests/e2e_dues.py`.
