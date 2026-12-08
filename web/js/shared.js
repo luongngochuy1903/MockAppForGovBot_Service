@@ -1,0 +1,1 @@
+export const hdr = (title, o = {}) => `<div class="hdr"><button class="back" data-act="back" aria-label="Quay lại">←</button><div class="ttl${o.c ? ' c' : ''}">${title}${o.chip || ''}</div>${o.right || ''}</div>`;

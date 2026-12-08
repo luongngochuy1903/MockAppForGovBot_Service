@@ -1,0 +1,35 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local data and secrets
+data/
+*.db
+*.sqlite3
+.env
+.env.*
+!.env.example
+
+# Test artifacts
+shots/
+playwright-report/
+test-results/
+
+# Node (future widget packages)
+node_modules/
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

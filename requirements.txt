@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+pydantic
+itsdangerous
+python-multipart
+pytest
+httpx
+segno
