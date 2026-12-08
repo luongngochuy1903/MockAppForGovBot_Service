@@ -1,8 +1,8 @@
-# Sổ tay Đảng viên điện tử — ứng dụng mẫu (chưa có trợ lý GovBot)
+# Sổ tay Đảng viên điện tử — ứng dụng mẫu (hỗ trợ gắn trợ lý GovBot)
 
 Ứng dụng web giao diện di động (FastAPI + SQLite + JavaScript thuần, không cần build) mô phỏng "Sổ tay Đảng viên điện tử":
 cập nhật hồ sơ đảng viên, sinh hoạt chi bộ, học tập nghị quyết, danh sách đảng viên, lịch công tác và nộp đảng phí.
-Ứng dụng này là "ứng dụng chủ" (host app) để sau này gắn trợ lý GovBot vào.
+Ứng dụng này là "ứng dụng chủ" (host app) dùng để thử nghiệm trợ lý GovBot (repo `DropInGovBot_Service`): xem mục "Trợ lý GovBot" bên dưới. Không cài GovBot thì ứng dụng vẫn chạy bình thường.
 
 ## Yêu cầu
 
@@ -60,6 +60,24 @@ Mở http://localhost:8000. Lần chạy đầu tiên ứng dụng tự tạo c�
 
 Ứng dụng đọc trực tiếp biến môi trường (không tự đọc file `.env`). Ví dụ: `set APP_SECRET_KEY=chuoi-bi-mat-cua-ban` rồi chạy như trên.
 Muốn xóa sạch dữ liệu về ban đầu: tắt ứng dụng và xóa `data/app.db`.
+
+### Trợ lý GovBot (tùy chọn)
+
+Cài gói GovBot vào cùng môi trường ảo rồi chạy lại ứng dụng; nút 🤖 xuất hiện sau khi đăng nhập và mở một phiếu cập nhật hồ sơ:
+
+```
+.venv\Scripts\python -m pip install -e ..\govbot        # hoặc: pip install dropin-govbot
+```
+
+- **Không cấu hình gì thêm:** trợ lý chạy bằng "gateway giả" ngay trong trình duyệt (đủ để thử luồng điền hồ sơ).
+- **Dùng gateway thật:** chạy gateway của GovBot (xem README của `DropInGovBot_Service`), tạo tenant có origin của ứng dụng này và một khóa bí mật, rồi đặt hai biến môi trường trước khi chạy ứng dụng:
+
+| Biến | Ví dụ | Ý nghĩa |
+|---|---|---|
+| `GOVBOT_GATEWAY_URL` | `http://127.0.0.1:8100` | Địa chỉ gateway |
+| `GOVBOT_SECRET_KEY` | `gb_sk_...` | Khóa bí mật của tenant. **Chỉ backend giữ khóa này**; trình duyệt chỉ nhận token ngắn hạn từ `GET /api/govbot/token` (yêu cầu đã đăng nhập) |
+
+Phần tích hợp nằm ở: `backend/govbot_routes.py` (cấp token), `web/js/govbot.js` (adapter đọc/ghi biểu mẫu của ứng dụng), `backend/main.py` (gắn widget).
 
 ## Kiểm thử
 

@@ -6,6 +6,7 @@ import { setupMeetings } from './meetings.js';
 import { setupResolutions } from './resolutions.js';
 import { setupExtras } from './extras.js';
 import { setupDues } from './dues.js';
+import './govbot.js';                               // GovBot assistant (loads only if the server has dropin-govbot)
 
 const VIEWS = { login: V.vLogin, home: V.vHome, menu: V.vMenu, official: V.vOfficial, list: V.vList, form: V.vForm };
 const M = setupMeetings({ render: () => render() });
@@ -22,6 +23,7 @@ function render() {
   $('screen').innerHTML = VIEWS[S.view]();
   const st = $('stepper'), a = st && st.querySelector('.stp.on');
   if (a) st.scrollLeft = a.offsetLeft - st.clientWidth / 2 + a.clientWidth / 2;
+  dispatchEvent(new Event('app:render'));          // lets the GovBot widget show/hide itself
 }
 function paintErrors() {
   document.querySelectorAll('#fbody [data-wrap]').forEach(w => {
@@ -223,6 +225,22 @@ window.formBridge = {
     S.view = 'form'; S.tab = 0; render(); return errors;
   },
   goto: i => gotoStep(i),
+  /* used by the GovBot adapter (web/js/govbot.js) */
+  context: () => ({ screen: S.view === 'form' ? `form.step${S.step + 1}` : S.view, form_id: 'profile', step: S.step + 1, editable: S.view === 'form' && !!S.cur && editable(), role: S.me && S.me.role }),
+  isActive: () => !!S.me && S.view !== 'login',
+  focusField(key) {
+    const el = document.querySelector(`#fbody [data-field="${CSS.escape(key)}"]`);
+    if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
+  },
+  async submit() {                                   // the user already confirmed in GovBot; the server still validates strictly
+    if (!S.cur || !editable()) throw new Error('Phiếu không ở trạng thái chỉnh sửa');
+    await persist();
+    const v = await api.get(`/updates/${S.cur.id}/validate`);
+    if (!v.valid) { showErrors(v.errors); return { ok: false, errors: v.errors.map(e => ({ field_key: e.key, step: e.step + 1, message: e.message })) }; }
+    setCur(await api.post(`/updates/${S.cur.id}/submit`));
+    S.step = steps().length - 1; S.errs = {}; S.recErrs = []; render(); toast('Gửi phê duyệt thành công');
+    return { ok: true };
+  },
 };
 
 /* ============================== boot ============================== */
