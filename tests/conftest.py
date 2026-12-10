@@ -4,6 +4,8 @@ from pathlib import Path
 
 _tmp = Path(tempfile.mkdtemp()) / "test.db"
 os.environ["APP_DB_URL"] = f"sqlite:///{_tmp.as_posix()}"
+os.environ["GOVBOT_GATEWAY_URL"] = ""   # a developer app/.env must not switch tests to gateway mode
+os.environ["GOVBOT_SECRET_KEY"] = ""
 
 import pytest
 from fastapi.testclient import TestClient

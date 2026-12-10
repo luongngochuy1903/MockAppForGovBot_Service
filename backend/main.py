@@ -10,6 +10,12 @@ from .meetings import router as meetings_router
 from .resolutions import router as resolutions_router
 from .routes import router
 
+try:
+    from govbot.host import mount as mount_govbot
+    from .govbot_routes import router as govbot_router
+except ImportError:                                   # the app runs fine without the assistant
+    mount_govbot = govbot_router = None
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -39,6 +45,9 @@ def create_app() -> FastAPI:
     def health():
         return {"ok": True}
 
+    if mount_govbot:                                  # GovBot assistant widget (pip install dropin-govbot); optional
+        app.include_router(govbot_router)             # /api/govbot/status and /token (talks to the GovBot gateway)
+        mount_govbot(app)                             # must come before the catch-all "/" mount below
     app.mount("/", NoCacheStatic(directory=config.WEB_DIR, html=True), name="web")
     return app
 

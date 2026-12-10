@@ -6,6 +6,7 @@ import { setupMeetings } from './meetings.js';
 import { setupResolutions } from './resolutions.js';
 import { setupExtras } from './extras.js';
 import { setupDues } from './dues.js';
+import './govbot.js';                               // GovBot assistant (loads only if the server has dropin-govbot)
 
 const VIEWS = { login: V.vLogin, home: V.vHome, menu: V.vMenu, official: V.vOfficial, list: V.vList, form: V.vForm };
 const M = setupMeetings({ render: () => render() });
@@ -22,6 +23,7 @@ function render() {
   $('screen').innerHTML = VIEWS[S.view]();
   const st = $('stepper'), a = st && st.querySelector('.stp.on');
   if (a) st.scrollLeft = a.offsetLeft - st.clientWidth / 2 + a.clientWidth / 2;
+  dispatchEvent(new Event('app:render'));          // lets the GovBot widget show/hide itself
 }
 function paintErrors() {
   document.querySelectorAll('#fbody [data-wrap]').forEach(w => {
@@ -211,18 +213,21 @@ document.addEventListener('change', e => {
 });
 addEventListener('resize', fit);
 
-/* ============================== formBridge — hook for the assistant added in later phases ============================== */
-window.formBridge = {
-  schema: () => S.schema,
-  getValues: () => (S.cur ? { ...S.cur.data } : {}),
-  async setValues(values, { ai = true } = {}) {
-    if (!S.cur || !editable()) throw new Error('Phiếu không ở trạng thái chỉnh sửa');
-    const r = await api.patch(`/updates/${S.cur.id}`, { data: values });
-    const { errors, ...u } = r; setCur(u); S.errs = { ...S.errs, ...errors };
-    if (ai) Object.keys(values).forEach(k => S.filled.add(k));
-    S.view = 'form'; S.tab = 0; render(); return errors;
+/* ============================== what GovBot needs from this app (and nothing more) ==============================
+ * GovBot is only a chat window: it never reads or writes this app. Whatever the assistant side does to the user's data it does
+ * through this app's own API, and afterwards the widget fires `govbot:changed`. This app then reloads its data its own way. */
+window.hostApp = {
+  isActive: () => !!S.me && S.view !== 'login',        // the widget is hidden on the login screen
+  async reload() {
+    if (!S.me) return;
+    await persist();                                   // keep what the user is typing before looking at the server again
+    const before = JSON.stringify([S.cur, S.updates]);
+    await refreshList();
+    if (S.cur) {
+      try { setCur(await api.get(`/updates/${S.cur.id}`)); } catch (e) { S.cur = null; S.view = 'home'; }
+    }
+    if (JSON.stringify([S.cur, S.updates]) !== before) render();       // only redraw when something really changed
   },
-  goto: i => gotoStep(i),
 };
 
 /* ============================== boot ============================== */
