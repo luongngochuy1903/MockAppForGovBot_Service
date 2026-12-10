@@ -2,6 +2,11 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+try:                                              # optional: APP_* and GOVBOT_* settings can live in app/.env (real env vars win)
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
+except ImportError:
+    pass
 WEB_DIR = ROOT / "web"
 DATA_DIR = ROOT / "data"
 DATA_DIR.mkdir(exist_ok=True)

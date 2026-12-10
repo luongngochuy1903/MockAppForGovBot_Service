@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Sổ tay Đảng viên điện tử - member profile update app (phase 2: normal app, no assistant yet)"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi", "uvicorn[standard]", "sqlmodel", "pydantic", "itsdangerous", "python-multipart", "segno",
+  "fastapi", "uvicorn[standard]", "sqlmodel", "pydantic", "itsdangerous", "python-multipart", "segno", "python-dotenv",
 ]
 
 [project.optional-dependencies]

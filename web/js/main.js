@@ -213,33 +213,20 @@ document.addEventListener('change', e => {
 });
 addEventListener('resize', fit);
 
-/* ============================== formBridge — hook for the assistant added in later phases ============================== */
-window.formBridge = {
-  schema: () => S.schema,
-  getValues: () => (S.cur ? { ...S.cur.data } : {}),
-  async setValues(values, { ai = true } = {}) {
-    if (!S.cur || !editable()) throw new Error('Phiếu không ở trạng thái chỉnh sửa');
-    const r = await api.patch(`/updates/${S.cur.id}`, { data: values });
-    const { errors, ...u } = r; setCur(u); S.errs = { ...S.errs, ...errors };
-    if (ai) Object.keys(values).forEach(k => S.filled.add(k));
-    S.view = 'form'; S.tab = 0; render(); return errors;
-  },
-  goto: i => gotoStep(i),
-  /* used by the GovBot adapter (web/js/govbot.js) */
-  context: () => ({ screen: S.view === 'form' ? `form.step${S.step + 1}` : S.view, form_id: 'profile', step: S.step + 1, editable: S.view === 'form' && !!S.cur && editable(), role: S.me && S.me.role }),
-  isActive: () => !!S.me && S.view !== 'login',
-  focusField(key) {
-    const el = document.querySelector(`#fbody [data-field="${CSS.escape(key)}"]`);
-    if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); }
-  },
-  async submit() {                                   // the user already confirmed in GovBot; the server still validates strictly
-    if (!S.cur || !editable()) throw new Error('Phiếu không ở trạng thái chỉnh sửa');
-    await persist();
-    const v = await api.get(`/updates/${S.cur.id}/validate`);
-    if (!v.valid) { showErrors(v.errors); return { ok: false, errors: v.errors.map(e => ({ field_key: e.key, step: e.step + 1, message: e.message })) }; }
-    setCur(await api.post(`/updates/${S.cur.id}/submit`));
-    S.step = steps().length - 1; S.errs = {}; S.recErrs = []; render(); toast('Gửi phê duyệt thành công');
-    return { ok: true };
+/* ============================== what GovBot needs from this app (and nothing more) ==============================
+ * GovBot is only a chat window: it never reads or writes this app. Whatever the assistant side does to the user's data it does
+ * through this app's own API, and afterwards the widget fires `govbot:changed`. This app then reloads its data its own way. */
+window.hostApp = {
+  isActive: () => !!S.me && S.view !== 'login',        // the widget is hidden on the login screen
+  async reload() {
+    if (!S.me) return;
+    await persist();                                   // keep what the user is typing before looking at the server again
+    const before = JSON.stringify([S.cur, S.updates]);
+    await refreshList();
+    if (S.cur) {
+      try { setCur(await api.get(`/updates/${S.cur.id}`)); } catch (e) { S.cur = null; S.view = 'home'; }
+    }
+    if (JSON.stringify([S.cur, S.updates]) !== before) render();       // only redraw when something really changed
   },
 };
 
